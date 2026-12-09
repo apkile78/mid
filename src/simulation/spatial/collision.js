@@ -24,6 +24,8 @@ function moveAxis(entity, colliders, axis, amount) {
   const extent = entity.halfExtents[axis];
   const start = position[axis];
   const target = start + amount;
+  const minKey = `min${axis.toUpperCase()}`;
+  const maxKey = `max${axis.toUpperCase()}`;
   let resolved = target;
   let collided = false;
 
@@ -31,24 +33,20 @@ function moveAxis(entity, colliders, axis, amount) {
     if (!collider.collision?.enabled || collider.id === entity.id) continue;
     const movingBounds = boundsFor(entity);
     const obstacleBounds = boundsFor(collider);
+    const shift = target - start;
 
-    movingBounds.minX += target - start;
-    movingBounds.maxX += target - start;
-    movingBounds.minY += axis === "y" ? target - start : 0;
-    movingBounds.maxY += axis === "y" ? target - start : 0;
-    movingBounds.minZ += axis === "z" ? target - start : 0;
-    movingBounds.maxZ += axis === "z" ? target - start : 0;
+    movingBounds[minKey] += shift;
+    movingBounds[maxKey] += shift;
 
     if (!overlapsOnOtherAxes(movingBounds, obstacleBounds, axis)) continue;
 
-    const obstacleMin = obstacleBounds[`min${axis.toUpperCase()}`];
-    const obstacleMax = obstacleBounds[`max${axis.toUpperCase()}`];
-
-    if (amount > 0 && start + extent <= obstacleMin && target + extent > obstacleMin) {
-      resolved = Math.min(resolved, obstacleMin - extent);
+    if (amount > 0 && start + extent <= obstacleBounds[minKey] &&
+        target + extent > obstacleBounds[minKey]) {
+      resolved = Math.min(resolved, obstacleBounds[minKey] - extent);
       collided = true;
-    } else if (amount < 0 && start - extent >= obstacleMax && target - extent < obstacleMax) {
-      resolved = Math.max(resolved, obstacleMax + extent);
+    } else if (amount < 0 && start - extent >= obstacleBounds[maxKey] &&
+        target - extent < obstacleBounds[maxKey]) {
+      resolved = Math.max(resolved, obstacleBounds[maxKey] + extent);
       collided = true;
     }
   }
@@ -57,7 +55,7 @@ function moveAxis(entity, colliders, axis, amount) {
   return collided;
 }
 
-// Axis-separated AABB movement is intentionally simple and deterministic.
+// Axis-separated AABB movement is deterministic and independent of rendering.
 // Rotated collision shapes and continuous physics can be added behind this API later.
 export function moveEntityWithCollisions(entity, displacement, colliders = []) {
   const collisions = {
