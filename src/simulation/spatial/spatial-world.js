@@ -29,7 +29,7 @@ export function createSpatialWorld() {
     );
   }
 
-  function queryAabb(area, excludedId = null) {
+  function queryAabb(area, excludedId = area.id ?? null) {
     return [...entities.values()].filter((entity) =>
       entity.id !== excludedId &&
       entity.collision?.enabled &&
