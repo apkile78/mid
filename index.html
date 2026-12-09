@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MID — Survival Simulation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game">
+        <header>
+            <div class="logo">MID</div>
+            <div class="subtitle">SURVIVAL SIMULATION</div>
+            <div class="status">WORLD: ACTIVE</div>
+        </header>
+
+        <main>
+            <section id="world">
+                <div id="terrain"></div>
+                <div id="player"></div>
+            </section>
+
+            <aside>
+                <h2>CHARACTER</h2>
+                <p>Health <span id="health">100</span></p>
+                <p>Stamina <span id="stamina">100</span></p>
+                <p>Day <span id="day">1</span></p>
+                <p>Time <span id="time">08:00</span></p>
+
+                <hr>
+
+                <h2>STATUS</h2>
+                <p id="message">You are alone.</p>
+
+                <hr>
+
+                <h2>CONTROLS</h2>
+                <p>WASD / Arrow Keys — Move</p>
+                <p>Shift — Run</p>
+            </aside>
+        </main>
+
+        <footer>
+            MID DEVELOPMENT BUILD 0.01
+        </footer>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
