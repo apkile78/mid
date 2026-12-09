@@ -88,6 +88,6 @@ test("spatial world registers, queries, moves, and removes entities", () => {
   assert.equal(moved.position.x, 1);
   assert.equal(moved.collisions.x, true);
   assert.equal(world.removeEntity("obstacle"), true);
-  assert.equal(world.getColliders().length, 0);
+  assert.equal(world.getColliders("actor").length, 0);
   assert.equal(aabbIntersects(actor, obstacle), false);
 });
