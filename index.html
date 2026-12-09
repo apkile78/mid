@@ -1,51 +1,64 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MID — Survival Simulation</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111713">
+  <meta name="description" content="MID — an evolving survival simulation.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <title>MID — Survival Simulation</title>
 </head>
 <body>
-    <div id="game">
-        <header>
-            <div class="logo">MID</div>
-            <div class="subtitle">SURVIVAL SIMULATION</div>
-            <div class="status">WORLD: ACTIVE</div>
-        </header>
+  <main id="app">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="MID home">MID</a>
+      <span class="brand-subtitle">SURVIVAL SIMULATION</span>
+      <span class="build-label">DEVELOPMENT BUILD 0.1</span>
+    </header>
 
-        <main>
-            <section id="world">
-                <div id="terrain"></div>
-                <div id="player"></div>
-            </section>
+    <section class="game-layout" aria-label="Game">
+      <div class="viewport-shell">
+        <div id="world-viewport" class="world-viewport" aria-label="3D game world"></div>
+        <div class="viewport-vignette" aria-hidden="true"></div>
+        <div class="world-label"><span class="status-dot"></span> WORLD SIMULATION ACTIVE</div>
+        <div id="startup-message" class="startup-message" role="status">Preparing world…</div>
+      </div>
 
-            <aside>
-                <h2>CHARACTER</h2>
-                <p>Health <span id="health">100</span></p>
-                <p>Stamina <span id="stamina">100</span></p>
-                <p>Day <span id="day">1</span></p>
-                <p>Time <span id="time">08:00</span></p>
+      <aside class="sidebar">
+        <section class="panel-section">
+          <p class="eyebrow">SURVIVOR</p>
+          <h1>Character</h1>
+          <div class="stat-row"><span>Health</span><strong id="health-value">100</strong></div>
+          <div class="stat-track"><span id="health-bar" class="stat-fill health-fill"></span></div>
+          <div class="stat-row"><span>Stamina</span><strong id="stamina-value">100</strong></div>
+          <div class="stat-track"><span id="stamina-bar" class="stat-fill stamina-fill"></span></div>
+        </section>
 
-                <hr>
+        <section class="panel-section">
+          <p class="eyebrow">WORLD CLOCK</p>
+          <div class="clock" id="world-time">08:00</div>
+          <p class="muted" id="world-day">DAY 1</p>
+        </section>
 
-                <h2>STATUS</h2>
-                <p id="message">You are alone.</p>
+        <section class="panel-section">
+          <p class="eyebrow">FIELD NOTES</p>
+          <p class="field-note" id="field-note">You are somewhere in the open world. Nothing has been discovered yet.</p>
+        </section>
 
-                <hr>
+        <section class="panel-section controls-section">
+          <p class="eyebrow">CONTROLS</p>
+          <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move</span></p>
+          <p><kbd>SHIFT</kbd> <span>Run</span></p>
+        </section>
+      </aside>
+    </section>
 
-                <h2>CONTROLS</h2>
-                <p>WASD / Arrow Keys — Move</p>
-                <p>Shift — Run</p>
-            </aside>
-        </main>
-
-        <footer>
-            MID DEVELOPMENT BUILD 0.01
-        </footer>
-    </div>
-
-    <script src="game.js"></script>
+    <footer class="footer">
+      <span>MID / CORE PROTOTYPE</span>
+      <span>THREE.JS <span id="three-version">r187</span></span>
+    </footer>
+  </main>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
