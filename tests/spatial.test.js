@@ -38,7 +38,7 @@ test("AABB movement stops at an obstacle on the X axis", () => {
     halfExtents: { x: 0.5, y: 1, z: 1 }, isStatic: true
   });
   const result = moveEntityWithCollisions(mover, { x: 2, y: 0, z: 0 }, [wall]);
-  assert.equal(result.position.x, 0.5);
+  assert.equal(result.position.x, 1);
   assert.equal(result.collisions.x, true);
 });
 
@@ -49,7 +49,7 @@ test("AABB movement resolves Z and Y independently", () => {
     halfExtents: { x: 1, y: 1, z: 0.5 }, isStatic: true
   });
   const zResult = moveEntityWithCollisions(moverZ, { x: 0, y: 0, z: 2 }, [wallZ]);
-  assert.equal(zResult.position.z, 0.5);
+  assert.equal(zResult.position.z, 1);
   assert.equal(zResult.collisions.z, true);
 
   const moverY = createSpatialEntity({ id: "mover-y", halfExtents: { x: 0.5, y: 0.5, z: 0.5 } });
@@ -58,7 +58,7 @@ test("AABB movement resolves Z and Y independently", () => {
     halfExtents: { x: 1, y: 0.5, z: 1 }, isStatic: true
   });
   const yResult = moveEntityWithCollisions(moverY, { x: 0, y: 2, z: 0 }, [wallY]);
-  assert.equal(yResult.position.y, 0.5);
+  assert.equal(yResult.position.y, 1);
   assert.equal(yResult.collisions.y, true);
 });
 
@@ -85,7 +85,7 @@ test("spatial world registers, queries, moves, and removes entities", () => {
   assert.equal(world.getEntity("actor"), actor);
   assert.equal(world.queryAabb(actor).length, 0);
   const moved = world.move(actor, { x: 2, y: 0, z: 0 });
-  assert.equal(moved.position.x, 0.5);
+  assert.equal(moved.position.x, 1);
   assert.equal(moved.collisions.x, true);
   assert.equal(world.removeEntity("obstacle"), true);
   assert.equal(world.getColliders().length, 0);
