@@ -9,9 +9,39 @@ export function createCamera(THREE, aspect) {
     500
   );
 
-  function follow(x, z) {
-    camera.position.set(x, 28, z + 18);
-    camera.lookAt(x, 0, z);
+  const offset = { x: 0, y: 28, z: 18 };
+  const target = { x: 0, y: 0, z: 0 };
+
+  function applyTarget() {
+    camera.position.set(
+      target.x + offset.x,
+      target.y + offset.y,
+      target.z + offset.z
+    );
+    camera.lookAt(target.x, target.y, target.z);
+  }
+
+  function follow(x, z, y = 0) {
+    setTarget(x, y, z);
+  }
+
+  function setTarget(x, y, z) {
+    target.x = x;
+    target.y = y;
+    target.z = z;
+    applyTarget();
+  }
+
+  function setOffset(x, y, z) {
+    offset.x = x;
+    offset.y = y;
+    offset.z = z;
+    applyTarget();
+  }
+
+  function setCameraPosition(x, y, z) {
+    camera.position.set(x, y, z);
+    camera.lookAt(target.x, target.y, target.z);
   }
 
   function resize(nextAspect) {
@@ -22,6 +52,6 @@ export function createCamera(THREE, aspect) {
     camera.updateProjectionMatrix();
   }
 
-  follow(0, 0);
-  return { camera, follow, resize };
+  applyTarget();
+  return { camera, follow, setTarget, setOffset, setCameraPosition, resize };
 }

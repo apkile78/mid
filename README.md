@@ -11,23 +11,30 @@ MID is a long-term survival simulation project. The current repository contains 
 
 ## Run
 
-Open the published GitHub Pages site in a modern browser with WebGL support. The first visit needs an internet connection so the browser can download the game and install its service worker cache. After the cache has been populated, the application shell and vendored Three.js files can load offline, subject to the browser retaining its site data.
+Open the published GitHub Pages site in a modern browser with WebGL support. The first visit needs an internet connection so the browser can download the game and install its service worker cache. After the cache has been populated, the application shell and vendored Three.js files can load offline, subject to the browser retaining the site's storage.
 
 Opening `index.html` directly through `file://` is not a supported run mode because browsers restrict ES module loading and service workers in that context.
 
-## Development
-
-The game is intentionally separated into layers:
+## Development architecture
 
 - `src/engine/`: rendering and camera setup
-- `src/world/`: world presentation
+- `src/world/`: world coordinates, chunk addressing, and world presentation
 - `src/entities/`: visual representations of entities
 - `src/simulation/`: game state and simulation rules, independent of Three.js
+- `src/simulation/spatial/`: entity transforms, spatial-world registry, and collision queries
 - `src/input/`: player input
 - `src/ui/`: interface updates
 - `vendor/three/`: pinned upstream Three.js browser distribution
 
-Keep simulation rules independent of rendering wherever practical. Three.js displays the world; it should not own the authoritative state of the simulation.
+### Spatial foundation
+
+World coordinates are independent of the camera and renderer. X/Z represent the ground plane; Y represents elevation. Chunk-addressing helpers use 32-world-unit chunks and correctly map negative coordinates.
+
+Simulation entities have stable IDs, 3D positions, rotations, collision extents, and tags. The initial collision implementation uses axis-separated 3D AABBs for deterministic movement against static obstacles. It is a deliberately small foundation, not a complete physics engine: rotated collision shapes, slopes, dynamic-body response, and continuous collision detection are not implemented yet.
+
+The camera accepts its own target, offset, and explicit position. The current prototype still follows the player, but camera placement is no longer embedded in player simulation.
+
+Three.js displays the world; it should not own authoritative simulation state.
 
 ## Offline note
 

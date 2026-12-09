@@ -1,0 +1,8 @@
+{
+  "name": "mid-survival-simulation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

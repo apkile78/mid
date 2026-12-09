@@ -1,7 +1,13 @@
+import { createSpatialEntity } from "./spatial/entity.js";
+
 export function createPlayerState() {
   return {
-    x: 0,
-    z: 0,
+    entity: createSpatialEntity({
+      id: "player",
+      position: { x: 0, y: 0, z: 0 },
+      halfExtents: { x: 0.34, y: 0.9, z: 0.34 },
+      tags: ["actor", "player"]
+    }),
     health: 100,
     stamina: 100,
     walkSpeed: 4.2,
@@ -11,7 +17,7 @@ export function createPlayerState() {
   };
 }
 
-export function updatePlayer(state, controls, deltaSeconds) {
+export function updatePlayer(state, controls, deltaSeconds, spatialWorld) {
   let moveX = controls.x;
   let moveZ = controls.z;
   const length = Math.hypot(moveX, moveZ);
@@ -26,8 +32,11 @@ export function updatePlayer(state, controls, deltaSeconds) {
   const speed = state.walkSpeed * (running ? state.runMultiplier : 1);
 
   if (moving) {
-    state.x += moveX * speed * deltaSeconds;
-    state.z += moveZ * speed * deltaSeconds;
+    spatialWorld.move(state.entity, {
+      x: moveX * speed * deltaSeconds,
+      y: 0,
+      z: moveZ * speed * deltaSeconds
+    });
   }
 
   if (running) {

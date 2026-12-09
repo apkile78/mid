@@ -1,4 +1,4 @@
-const CACHE_NAME = "mid-shell-r1";
+const CACHE_NAME = "mid-shell-r2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,15 +8,18 @@ const APP_FILES = [
   "./src/engine/renderer.js",
   "./src/engine/camera.js",
   "./src/world/world.js",
+  "./src/world/coordinates.js",
+  "./src/world/chunks.js",
   "./src/entities/player-view.js",
   "./src/simulation/player.js",
+  "./src/simulation/spatial/entity.js",
+  "./src/simulation/spatial/collision.js",
+  "./src/simulation/spatial/spatial-world.js",
   "./src/simulation/world-clock.js",
   "./src/input/keyboard.js",
   "./src/ui/hud.js",
   "./vendor/three/build/three.module.js",
-  "./vendor/three/build/three.core.js",
-  "./vendor/three/build/three.tsl.js",
-  "./vendor/three/build/three.webgpu.js"
+  "./vendor/three/build/three.core.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -48,7 +51,7 @@ self.addEventListener("fetch", (event) => {
       return fetch(request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
         }
         return response;
       }).catch(() => {

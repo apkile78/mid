@@ -1,9 +1,11 @@
 import * as THREE from "../vendor/three/build/three.module.js";
 import { createRenderer } from "./engine/renderer.js";
 import { createCamera } from "./engine/camera.js";
-import { createWorld } from "./world/world.js";
+import { createWorld, WORLD_LANDMARK_POSITIONS } from "./world/world.js";
 import { createPlayerView } from "./entities/player-view.js";
 import { createPlayerState, updatePlayer } from "./simulation/player.js";
+import { createSpatialEntity } from "./simulation/spatial/entity.js";
+import { createSpatialWorld } from "./simulation/spatial/spatial-world.js";
 import { createWorldClock, advanceWorldClock, formatWorldClock } from "./simulation/world-clock.js";
 import { createKeyboardInput } from "./input/keyboard.js";
 import { updateHud } from "./ui/hud.js";
@@ -33,9 +35,21 @@ function startGame() {
   const scene = createWorld(THREE);
   const cameraRig = createCamera(THREE, viewport.clientWidth / viewport.clientHeight);
   const playerState = createPlayerState();
+  const spatialWorld = createSpatialWorld();
   const playerView = createPlayerView(THREE);
   const clock = createWorldClock();
   const input = createKeyboardInput();
+
+  spatialWorld.addEntity(playerState.entity);
+  WORLD_LANDMARK_POSITIONS.forEach(([x, z], index) => {
+    spatialWorld.addEntity(createSpatialEntity({
+      id: `landmark-tree-${index}`,
+      position: { x, y: 1.5, z },
+      halfExtents: { x: 0.9, y: 1.5, z: 0.9 },
+      isStatic: true,
+      tags: ["obstacle", "vegetation"]
+    }));
+  });
 
   scene.add(playerView);
   showStartupMessage("");
@@ -60,11 +74,12 @@ function startGame() {
     previousTime = now;
 
     const controls = input.read();
-    updatePlayer(playerState, controls, deltaSeconds);
+    updatePlayer(playerState, controls, deltaSeconds, spatialWorld);
     advanceWorldClock(clock, deltaSeconds);
 
-    playerView.position.set(playerState.x, 0, playerState.z);
-    cameraRig.follow(playerState.x, playerState.z);
+    const position = playerState.entity.position;
+    playerView.position.set(position.x, position.y, position.z);
+    cameraRig.follow(position.x, position.z, position.y);
     renderer.render(scene, cameraRig.camera);
 
     hudAccumulator += deltaSeconds;
