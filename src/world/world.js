@@ -1,3 +1,8 @@
+export const WORLD_LANDMARK_POSITIONS = [
+  [-8, -7], [-12, 4], [10, -9], [14, 6], [-18, 13],
+  [20, -15], [5, 17], [-24, -12], [26, 12], [-3, 24]
+];
+
 export function createWorld(THREE) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x28372c);
@@ -26,12 +31,8 @@ export function createWorld(THREE) {
 
   const landmarkMaterial = new THREE.MeshStandardMaterial({ color: 0x344c35, roughness: 1 });
   const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x514332, roughness: 1 });
-  const positions = [
-    [-8, -7], [-12, 4], [10, -9], [14, 6], [-18, 13],
-    [20, -15], [5, 17], [-24, -12], [26, 12], [-3, 24]
-  ];
 
-  for (const [x, z] of positions) {
+  for (const [x, z] of WORLD_LANDMARK_POSITIONS) {
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.25, 6), trunkMaterial);
     trunk.position.y = 0.62;
