@@ -1,0 +1,10 @@
+{
+  "name": "MID — Survival Simulation",
+  "short_name": "MID",
+  "description": "An evolving survival simulation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d120f",
+  "theme_color": "#151d18"
+}
