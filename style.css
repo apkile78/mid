@@ -1,0 +1,126 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101310;
+    color: #d8dfd4;
+    font-family: Arial, sans-serif;
+}
+
+#game {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    height: 75px;
+    background: #1b211b;
+    border-bottom: 1px solid #394339;
+    display: flex;
+    align-items: center;
+    padding: 0 25px;
+    gap: 20px;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    letter-spacing: 5px;
+}
+
+.subtitle {
+    color: #8b9987;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.status {
+    margin-left: auto;
+    color: #91bd79;
+    font-size: 12px;
+}
+
+main {
+    flex: 1;
+    display: flex;
+    min-height: 500px;
+    padding: 15px;
+    gap: 15px;
+}
+
+#world {
+    position: relative;
+    flex: 1;
+    min-height: 500px;
+    overflow: hidden;
+    background-color: #424e38;
+    background-image:
+        radial-gradient(#647052 1px, transparent 1px),
+        radial-gradient(#303d2e 1px, transparent 1px);
+    background-size: 45px 45px, 67px 67px;
+    background-position: 0 0, 20px 20px;
+    border: 2px solid #56634c;
+}
+
+#player {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: #d6d7bb;
+    border: 2px solid #24291e;
+    border-radius: 50%;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+aside {
+    width: 230px;
+    padding: 15px;
+    background: #1b211b;
+    border: 1px solid #394339;
+}
+
+aside h2 {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #a6b69a;
+}
+
+aside p {
+    font-size: 13px;
+    color: #b9c2b3;
+    line-height: 1.5;
+}
+
+aside span {
+    float: right;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #394339;
+    margin: 20px 0;
+}
+
+footer {
+    padding: 12px 20px;
+    color: #778174;
+    font-size: 11px;
+    border-top: 1px solid #394339;
+}
+
+@media (max-width: 650px) {
+    main {
+        flex-direction: column;
+    }
+
+    aside {
+        width: 100%;
+    }
+}
