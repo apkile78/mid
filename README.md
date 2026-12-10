@@ -18,7 +18,7 @@ Opening `index.html` directly through `file://` is not a supported run mode beca
 ## Development architecture
 
 - `src/engine/`: rendering and camera setup
-- `src/world/`: world coordinates, 64-metre chunk addressing, flat-world wrapping, planetary geography, and world presentation
+- `src/world/`: world coordinates, 64-metre chunk addressing, planetary geography, global climate fields, and world presentation
 - `src/entities/`: visual representations of entities
 - `src/simulation/`: game state and simulation rules, independent of Three.js
 - `src/simulation/spatial/`: entity transforms, spatial-world registry, and collision queries
@@ -63,3 +63,12 @@ The service worker caches the application shell and local engine files after a s
 ## Pull requests
 
 Use feature branches and pull requests for changes. Keep each PR focused and include testing notes and known limitations.
+
+
+### Global climate, drainage, and biomes
+
+`src/world/planetary-fields.js` builds a configurable coarse global field from the spherical planetary surface sampler. It estimates broad temperature from latitude and elevation, rainfall from latitude climate belts and distance to ocean, and classifies broad biome regions.
+
+The same field estimates drainage using ocean outlets, depression filling, drainage area, annual runoff, river channels, and inland-lake candidates. Longitude wraps across the date line, and cell areas account for latitude.
+
+This is a planetary overview rather than local weather or detailed hydrology. At the default 2-degree resolution, it cannot resolve local watersheds, small rivers, hills, or microclimates. The fields are available to later world-generation systems; they are not a real-time atmospheric simulation.
