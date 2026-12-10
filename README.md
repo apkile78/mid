@@ -42,11 +42,17 @@ The dashed outline marks the current prototype ground plane, the small dots mark
 
 ### Planetary geography foundation
 
-\`src/world/planet.js\` contains renderer-independent spherical coordinate helpers and an initial procedural planetary surface generator. It creates a set of tectonic-style plates on a sphere, assigns continental or oceanic crust, and derives broad elevation and boundary uplift from plate relationships plus continuous spherical noise fields.
+\`src/world/planet.js\` contains renderer-independent spherical coordinate helpers and an initial procedural planetary surface generator. It creates tectonic-style plate regions on a sphere, assigns continental or oceanic crust, and derives broad elevation and simplified boundary uplift from plate relationships plus continuous spherical noise fields.
 
 The generator samples latitude/longitude on demand rather than allocating a planet-wide one-metre grid. Its exported generation state contains the generated plate and noise parameters, allowing the same geography to be restored without exposing a player-facing seed.
 
-This is a first approximation, not a geological simulation. It does not yet model moving plates over game time, realistic plate reconstruction, erosion, drainage networks, climate, biomes, or a rendered spherical planet. The current playable scene and chunk map remain a local flat prototype until those systems are integrated.
+### Global climate, drainage, and biomes
+
+\`src/world/planetary-fields.js\` builds a configurable coarse global field from the planetary surface sampler. It estimates temperature from latitude and elevation, rainfall from latitude climate belts and ocean distance, and classifies broad biome regions.
+
+The same field derives drainage using a spherical-neighbour grid, ocean outlets, depression filling, drainage area, annual runoff estimates, rivers, and inland lake candidates. Longitude wraps across the date line, and cell areas account for latitude so high-latitude cells are not treated as equal-area rectangles.
+
+This is a planetary overview layer, not final local weather or hydrology. At the default 2-degree resolution, each cell represents a broad region; it cannot resolve local watersheds, small rivers, hills, or microclimates. Local terrain refinement, physically richer erosion, seasonal weather, and a rendered globe remain future work.
 
 Three.js displays the world; it should not own authoritative simulation state.
 

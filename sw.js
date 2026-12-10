@@ -1,4 +1,4 @@
-const CACHE_NAME = "mid-shell-r4";
+const CACHE_NAME = "mid-shell-r5";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const APP_FILES = [
   "./src/world/coordinates.js",
   "./src/world/chunks.js",
   "./src/world/planet.js",
+  "./src/world/planetary-fields.js",
   "./src/entities/player-view.js",
   "./src/simulation/player.js",
   "./src/simulation/spatial/entity.js",
