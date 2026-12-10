@@ -3,6 +3,13 @@ export const WORLD_LANDMARK_POSITIONS = [
   [20, -15], [5, 17], [-24, -12], [26, 12], [-3, 24]
 ];
 
+export const WORLD_BOUNDS = Object.freeze({
+  minX: -120,
+  minZ: -120,
+  maxX: 120,
+  maxZ: 120
+});
+
 export function createWorld(THREE) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x28372c);
@@ -15,16 +22,22 @@ export function createWorld(THREE) {
   sun.position.set(-18, 32, 12);
   scene.add(sun);
 
+  const worldWidth = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+  const worldDepth = WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ;
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 240),
+    new THREE.PlaneGeometry(worldWidth, worldDepth),
     new THREE.MeshStandardMaterial({ color: 0x536347, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.04;
+  ground.position.set(
+    (WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2,
+    -0.04,
+    (WORLD_BOUNDS.minZ + WORLD_BOUNDS.maxZ) / 2
+  );
   scene.add(ground);
 
-  const grid = new THREE.GridHelper(240, 120, 0x607252, 0x607252);
-  grid.position.y = 0.005;
+  const grid = new THREE.GridHelper(worldWidth, 120, 0x607252, 0x607252);
+  grid.position.set(0, 0.005, 0);
   grid.material.transparent = true;
   grid.material.opacity = 0.19;
   scene.add(grid);

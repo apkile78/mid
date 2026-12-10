@@ -1,13 +1,14 @@
 import * as THREE from "../vendor/three/build/three.module.js";
 import { createRenderer } from "./engine/renderer.js";
 import { createCamera } from "./engine/camera.js";
-import { createWorld, WORLD_LANDMARK_POSITIONS } from "./world/world.js";
+import { createWorld, WORLD_BOUNDS, WORLD_LANDMARK_POSITIONS } from "./world/world.js";
 import { createPlayerView } from "./entities/player-view.js";
 import { createPlayerState, updatePlayer } from "./simulation/player.js";
 import { createSpatialEntity } from "./simulation/spatial/entity.js";
 import { createSpatialWorld } from "./simulation/spatial/spatial-world.js";
 import { createWorldClock, advanceWorldClock, formatWorldClock } from "./simulation/world-clock.js";
 import { createKeyboardInput } from "./input/keyboard.js";
+import { createChunkMap } from "./ui/chunk-map.js";
 import { updateHud } from "./ui/hud.js";
 
 const viewport = document.querySelector("#world-viewport");
@@ -51,11 +52,25 @@ function startGame() {
     }));
   });
 
+  const chunkMap = createChunkMap({
+    canvas: document.querySelector("#chunk-map-canvas"),
+    panel: document.querySelector("#chunk-map-panel"),
+    toggleButton: document.querySelector("#chunk-map-toggle"),
+    closeButton: document.querySelector("#chunk-map-close"),
+    centerButton: document.querySelector("#chunk-map-center"),
+    currentChunkLabel: document.querySelector("#current-chunk-label"),
+    selectedChunkLabel: document.querySelector("#selected-chunk-label"),
+    getPlayerPosition: () => playerState.entity.position,
+    landmarkPositions: WORLD_LANDMARK_POSITIONS.map(([x, z]) => ({ x, z })),
+    worldBounds: WORLD_BOUNDS
+  });
+
   scene.add(playerView);
   showStartupMessage("");
 
   let previousTime = performance.now();
   let hudAccumulator = 0;
+  let mapAccumulator = 0;
   let animationFrame = 0;
 
   function resize() {
@@ -82,6 +97,12 @@ function startGame() {
     cameraRig.follow(position.x, position.z, position.y);
     renderer.render(scene, cameraRig.camera);
 
+    mapAccumulator += deltaSeconds;
+    if (mapAccumulator >= 0.1) {
+      chunkMap.update();
+      mapAccumulator = 0;
+    }
+
     hudAccumulator += deltaSeconds;
     if (hudAccumulator >= 0.1) {
       updateHud(playerState, formatWorldClock(clock));
@@ -96,6 +117,7 @@ function startGame() {
   window.addEventListener("pagehide", () => {
     cancelAnimationFrame(animationFrame);
     resizeObserver.disconnect();
+    chunkMap.dispose();
     input.dispose();
     renderer.dispose();
   }, { once: true });

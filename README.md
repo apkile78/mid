@@ -18,21 +18,27 @@ Opening `index.html` directly through `file://` is not a supported run mode beca
 ## Development architecture
 
 - `src/engine/`: rendering and camera setup
-- `src/world/`: world coordinates, chunk addressing, and world presentation
+- `src/world/`: world coordinates, 64-metre chunk addressing, and world presentation
 - `src/entities/`: visual representations of entities
 - `src/simulation/`: game state and simulation rules, independent of Three.js
 - `src/simulation/spatial/`: entity transforms, spatial-world registry, and collision queries
 - `src/input/`: player input
-- `src/ui/`: interface updates
+- `src/ui/`: interface and map presentation
 - `vendor/three/`: pinned upstream Three.js browser distribution
 
 ### Spatial foundation
 
-World coordinates are independent of the camera and renderer. X/Z represent the ground plane; Y represents elevation. Chunk-addressing helpers use 32-world-unit chunks and correctly map negative coordinates.
+World coordinates are independent of the camera and renderer. X/Z represent the ground plane; Y represents elevation. The current world chunk standard is 64 × 64 metres. Chunk helpers correctly map negative coordinates and can still accept an explicit alternate chunk size for tests or future tools.
 
 Simulation entities have stable IDs, 3D positions, rotations, collision extents, and tags. The initial collision implementation uses axis-separated 3D AABBs for deterministic movement against static obstacles. It is a deliberately small foundation, not a complete physics engine: rotated collision shapes, slopes, dynamic-body response, and continuous collision detection are not implemented yet.
 
 The camera accepts its own target, offset, and explicit position. The current prototype still follows the player, but camera placement is no longer embedded in player simulation.
+
+### Chunk map
+
+Press **M** or use the map button to open the top-down chunk map. Each square represents one 64 × 64 metre chunk; the map does not display individual one-metre simulation cells. Drag to pan, use the mouse wheel to zoom, select a chunk to inspect its coordinates and world-space bounds, or recenter on the player.
+
+The dashed outline marks the current prototype ground plane, the small dots mark the existing tree landmarks, and the pale marker shows the player. The map is an inspection/navigation view over the current prototype area; it does not imply that chunk generation, streaming, exploration fog, or per-chunk persistence has been implemented.
 
 Three.js displays the world; it should not own authoritative simulation state.
 

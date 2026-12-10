@@ -1,5 +1,5 @@
-// Chunk addressing uses world units and works correctly for negative coordinates.
-export const CHUNK_SIZE = 32;
+// World chunks group 1 m simulation cells into 64 m regions.
+export const CHUNK_SIZE = 64;
 
 export function worldToChunkCoordinate(value, chunkSize = CHUNK_SIZE) {
   if (!Number.isFinite(value) || !Number.isFinite(chunkSize) || chunkSize <= 0) {
