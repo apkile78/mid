@@ -13,10 +13,10 @@ export function generateSettlementChunk(generator, address, seed = generator.see
   if (random() > 0.16) return { settlement: null, roads: [], buildings: [] };
   const roll = random(), type = roll > 0.965 ? "city" : roll > 0.78 ? "town" : "village";
   const radiusMeters = type === "city" ? 620 + random() * 180 : type === "town" ? 260 + random() * 150 : 100 + random() * 90;
-  const center = { latitude: regionLat * LATITUDE_CELL + (random() - 0.5) * LATITUDE_CELL, longitude: regionLon * LONGITUDE_CELL + (random() - 0.5) * LONGITUDE_CELL };
+  const center = { latitude: (regionLat + 0.5 + (random() - 0.5) * 0.5) * LATITUDE_CELL, longitude: (regionLon + 0.5 + (random() - 0.5) * 0.5) * LONGITUDE_CELL };
   if (center.latitude < -82 || center.latitude > 82) return { settlement: null, roads: [], buildings: [] };
   const centerSurface = generator.sampleSurface(center.latitude, center.longitude);
-  if (!centerSurface.isLand || centerSurface.elevationMeters > 3000) return { settlement: null, roads: [], buildings: [] };
+  if (!centerSurface.isLand || centerSurface.elevationMeters > 2600) return { settlement: null, roads: [], buildings: [] };
   const chunkFromCenter = projectToTangentPlane(center, chunkCenter, generator.radiusMeters);
   const withinFootprint = Math.hypot(chunkFromCenter.x, chunkFromCenter.z) <= radiusMeters + 48;
   const settlement = { id: `settlement-${regionLat}-${regionLon}`, name: makeName(random), type, center, radiusMeters };
