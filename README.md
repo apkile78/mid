@@ -1,65 +1,31 @@
 # MID
 
-MID is a long-term survival simulation project. The current repository contains the first browser-playable 3D foundation.
+MID is a long-term survival simulation project. The browser prototype now has an Earth-scale procedural planet, spherical player movement, automatic local chunk streaming, generated settlements, and persistent chunk state.
 
 ## Technology
-
 - JavaScript ES modules
 - Three.js r187, vendored locally under `vendor/three/`
-- No runtime CDN dependencies
-- Static hosting through GitHub Pages
+- No runtime CDN dependencies or geographic data downloads
+- IndexedDB for local world changes; browser storage remains device/browser-local
 
 ## Run
+Open the published GitHub Pages site in a modern browser with WebGL support. The first visit needs an internet connection to download the application and install its service-worker cache. After a successful cache install, application assets can be available offline, subject to browser storage retention. Opening `index.html` through `file://` is unsupported.
 
-Open the published GitHub Pages site in a modern browser with WebGL support. The first visit needs an internet connection so the browser can download the game and install its service worker cache. After the cache has been populated, the application shell and vendored Three.js files can load offline, subject to the browser retaining the site's storage.
+## World systems
+- `src/world/planet.js` and `world-generator.js`: deterministic spherical Earth-scale procedural geography, terrain relief and geographic 64 m chunk addresses.
+- `planet-navigation.js`: great-circle movement and local tangent-plane projection. Longitude wraps naturally and movement remains defined across the poles.
+- `chunk-streamer.js`: loads a bounded 5 × 5 neighbourhood of 64 m chunks around the player, unloads chunks outside it, and restores saved state when a chunk is revisited.
+- `chunk-store.js`: IndexedDB-backed chunk persistence, namespaced by world seed. The in-memory store is used only where IndexedDB is unavailable.
+- `settlements.js`: deterministic procedural villages, towns and occasional cities, with local road segments and building footprints.
+- `world.js`: renders streamed terrain, vegetation, roads and buildings; rebases nearby chunks into a local coordinate frame to avoid floating-point precision problems at planetary scale.
 
-Opening `index.html` directly through `file://` is not a supported run mode because browsers restrict ES module loading and service workers in that context.
+The world is generated locally from a seed. No real-world geographic datasets or online map services are used. The result is a fictional Earth-scale planet rather than a copy of Earth's actual continents or cities.
 
-## Development architecture
+## Persistence API
+The world controller exposes `setObjectState(chunkKey, objectId, value)` and `flush()`. Object state such as `{ destroyed: true }` is stored per chunk and restored when that chunk is streamed back in. Save data is local to the browser profile and is not synchronized between devices. Clearing site data can erase it.
 
-- `src/engine/`: rendering and camera setup
-- `src/world/`: world coordinates, 64-metre chunk addressing, flat-world wrapping, planetary geography, and world presentation
-- `src/entities/`: visual representations of entities
-- `src/simulation/`: game state and simulation rules, independent of Three.js
-- `src/simulation/spatial/`: entity transforms, spatial-world registry, and collision queries
-- `src/input/`: player input
-- `src/ui/`: interface and map presentation
-- `vendor/three/`: pinned upstream Three.js browser distribution
+## Current boundaries
+This milestone connects spherical traversal, chunk streaming, settlement generation and persistent chunk state in one runtime path. It is still an early simulation foundation: the local renderer uses a tangent-plane view around the survivor; the settlement rules are intentionally broad procedural heuristics rather than a detailed population/culture simulation; there is no gameplay interaction for looting or demolishing generated structures yet; and there is no cloud or cross-device save system. Terrain and structures are currently lightweight representations, not finished art or a complete physics/collision model.
 
-### Spatial foundation
-
-World coordinates are independent of the camera and renderer. X/Z represent the ground plane; Y represents elevation. The current world chunk standard is 64 × 64 metres. Chunk helpers correctly map negative coordinates and can still accept an explicit alternate chunk size for tests or future tools.
-
-Simulation entities have stable IDs, 3D positions, rotations, collision extents, and tags. The initial collision implementation uses axis-separated 3D AABBs for deterministic movement against static obstacles. It is a deliberately small foundation, not a complete physics engine: rotated collision shapes, slopes, dynamic-body response, and continuous collision detection are not implemented yet.
-
-The camera accepts its own target, offset, and explicit position. The current prototype still follows the player, but camera placement is no longer embedded in player simulation.
-
-### Flat world and border wrapping
-
-The playable prototype area is a flat 256 × 256 metre rectangle, divided into 4 × 4 chunks of 64 × 64 metres. Its X/Z coordinate ranges are [-128, 128), with the upper bound excluded. Walking past any edge wraps the player to the corresponding opposite edge; diagonal movement can wrap both axes in the same update. Elevation (Y), stamina, world time, and the rest of the player state are preserved.
-
-This is coordinate wrapping, not chunk streaming or an infinite world. The current terrain and landmarks are still a small fixed prototype scene. Collisions are resolved against obstacles in the current displayed copy before the player wraps; obstacle interactions across opposite borders are not yet made periodic. The map reports the player's canonical chunk after each transition.
-
-### Chunk map
-
-Press **M** or use the map button to open the top-down chunk map. Each square represents one 64 × 64 metre chunk; the map does not display individual one-metre simulation cells. Drag to pan, use the mouse wheel to zoom, select a chunk to inspect its coordinates and world-space bounds, or recenter on the player.
-
-The dashed outline marks the current prototype ground plane, the small dots mark the existing tree landmarks, and the pale marker shows the player. The map is an inspection/navigation view over the current prototype area; it does not imply that chunk generation, streaming, exploration fog, or per-chunk persistence has been implemented.
-
-### Planetary geography foundation
-
-`src/world/planet.js` contains renderer-independent spherical coordinate helpers and an initial procedural planetary surface generator. It creates a set of tectonic-style plates on a sphere, assigns continental or oceanic crust, and derives broad elevation and boundary uplift from plate relationships plus continuous spherical noise fields.
-
-The generator samples latitude/longitude on demand rather than allocating a planet-wide one-metre grid. Its exported generation state contains the generated plate and noise parameters, allowing the same geography to be restored without exposing a player-facing seed.
-
-This is a first approximation, not a geological simulation. It does not yet model moving plates over game time, realistic plate reconstruction, erosion, drainage networks, climate, biomes, or a rendered spherical planet. The current playable scene remains a local flat prototype until those systems are integrated.
-
-Three.js displays the world; it should not own authoritative simulation state.
-
-## Offline note
-
-The service worker caches the application shell and local engine files after a successful online visit. This is browser offline support, not yet a standalone desktop package. A future desktop build can use the same local assets and simulation code.
-
-## Pull requests
-
-Use feature branches and pull requests for changes. Keep each PR focused and include testing notes and known limitations.
+## Development
+Use focused pull requests. Automated tests run with `npm test` in GitHub Actions. Three.js should remain a rendering dependency; authoritative world and simulation state belongs in plain JavaScript modules.
