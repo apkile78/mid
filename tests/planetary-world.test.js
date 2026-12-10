@@ -69,7 +69,7 @@ test("streamer validates radius and planetary positions", async () => {
   const store = createMemoryChunkStore();
   assert.throws(() => createChunkStreamer({ generator, store, viewRadius: 0 }), RangeError);
   const streamer = createChunkStreamer({ generator, store, viewRadius: 1 });
-  await assert.rejects(() => streamer.update({ latitude: 100, longitude: 0 }), /valid planetary position/);
+  await assert.rejects(() => streamer.update({ latitude: 100, longitude: 0 }), /valid planetary latitude and longitude/);
 });
 
 test("procedural settlement output is deterministic for a geographic chunk", () => {
@@ -86,5 +86,8 @@ test("procedural settlement output is deterministic for a geographic chunk", () 
   const repeated = generateSettlementChunk(generator, found.address);
   assert.deepEqual(repeated, found.generated);
   assert.ok(["village", "town", "city"].includes(repeated.settlement.type));
-  assert.ok(repeated.buildings.every(building => building.width > 0 && building.height > 0 && building.depth > 0));
+  const centerAddress = generator.getChunkAddress(repeated.settlement.center.latitude, repeated.settlement.center.longitude);
+  const centerChunk = generateSettlementChunk(generator, centerAddress);
+  assert.ok(centerChunk.buildings.length > 0, "settlement centre should contain generated buildings");
+  assert.ok(centerChunk.buildings.every(building => building.width > 0 && building.height > 0 && building.depth > 0));
 });
