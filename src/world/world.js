@@ -38,6 +38,29 @@ function createChunkGroup(THREE, generator, chunk, materials) {
   terrain.name = "generated-terrain";
   group.add(terrain);
 
+  const waterPositions = new Float32Array(data.positions.length);
+  for (let index = 0; index < data.vertexCount; index += 1) {
+    waterPositions[index * 3] = data.positions[index * 3];
+    waterPositions[index * 3 + 1] = -data.centerElevationMeters;
+    waterPositions[index * 3 + 2] = data.positions[index * 3 + 2];
+  }
+  const waterIndices = [];
+  for (let index = 0; index < data.indices.length; index += 3) {
+    const a = data.indices[index], b = data.indices[index + 1], c = data.indices[index + 2];
+    if (data.landMask[a] === 0 || data.landMask[b] === 0 || data.landMask[c] === 0) {
+      waterIndices.push(a, b, c);
+    }
+  }
+  if (waterIndices.length) {
+    const waterGeometry = new THREE.BufferGeometry();
+    waterGeometry.setAttribute("position", new THREE.BufferAttribute(waterPositions, 3));
+    waterGeometry.setIndex(waterIndices);
+    waterGeometry.computeVertexNormals();
+    const water = new THREE.Mesh(waterGeometry, materials.water);
+    water.name = "generated-ocean-surface";
+    group.add(water);
+  }
+
   const bounds = data.bounds;
   const chunkCenter = { latitude: bounds.centerLatitude, longitude: bounds.centerLongitude };
   const settlementData = generateSettlementChunk(generator, chunk.address, generator.seed);
@@ -116,6 +139,7 @@ export function createWorld(THREE, { seed = DEFAULT_WORLD_SEED, store = createIn
 
   const materials = {
     terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x174a60, roughness: 0.38, metalness: 0.05, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide }),
     road: new THREE.MeshStandardMaterial({ color: 0x55534b, roughness: 1 }),
     building: new THREE.MeshStandardMaterial({ color: 0x8a806d, roughness: 1 }),
     civicBuilding: new THREE.MeshStandardMaterial({ color: 0x9a8b70, roughness: 1 }),
@@ -149,7 +173,8 @@ export function createWorld(THREE, { seed = DEFAULT_WORLD_SEED, store = createIn
 
   function rebase(position = currentOrigin) {
     currentOrigin = { latitude: position.latitude, longitude: position.longitude };
-    currentElevation = worldGenerator.sampleSurface(position.latitude, position.longitude).elevationMeters;
+    const surface = worldGenerator.sampleSurface(position.latitude, position.longitude);
+    currentElevation = surface.isLand ? surface.elevationMeters : 0;
     for (const rendered of renderedChunks.values()) {
       const offset = projectToTangentPlane(currentOrigin, rendered.center, worldGenerator.radiusMeters);
       rendered.group.position.set(offset.x, rendered.centerElevationMeters - currentElevation, offset.z);
