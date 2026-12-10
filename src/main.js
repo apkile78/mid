@@ -29,7 +29,7 @@ function updateInventory(inventory) {
 }
 
 function registerOfflineSupport() {
-  if (!( "serviceWorker" in navigator)) return;
+  if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;
   navigator.serviceWorker.register("./sw.js")
     .then(() => showStartupMessage("Offline support enabled; world chunks are generated locally."))
