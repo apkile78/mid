@@ -185,8 +185,8 @@ export function createWorld(THREE, { seed = DEFAULT_WORLD_SEED, store = createIn
     }));
   }
 
-  function dispose() {
-    streamer.dispose();
+  async function dispose() {
+    await streamer.dispose();
     for (const rendered of renderedChunks.values()) {
       scene.remove(rendered.group);
       rendered.group.traverse(object => { if (object.geometry) object.geometry.dispose(); });
