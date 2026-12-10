@@ -1,4 +1,4 @@
-const CACHE_NAME = "mid-shell-r2";
+const CACHE_NAME = "mid-shell-r3";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ const APP_FILES = [
   "./src/simulation/spatial/spatial-world.js",
   "./src/simulation/world-clock.js",
   "./src/input/keyboard.js",
+  "./src/ui/chunk-map.js",
   "./src/ui/hud.js",
   "./vendor/three/build/three.module.js",
   "./vendor/three/build/three.core.js"

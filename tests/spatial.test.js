@@ -1,22 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { worldToChunkCoordinate, worldToChunk, worldToChunkLocal, chunkKey } from "../src/world/chunks.js";
+import {
+  CHUNK_SIZE,
+  worldToChunkCoordinate,
+  worldToChunk,
+  worldToChunkLocal,
+  chunkKey,
+  getChunkBounds
+} from "../src/world/chunks.js";
 import { createSpatialEntity } from "../src/simulation/spatial/entity.js";
 import { moveEntityWithCollisions, aabbIntersects } from "../src/simulation/spatial/collision.js";
 import { createSpatialWorld } from "../src/simulation/spatial/spatial-world.js";
 
+test("the world chunk standard is 64 metres", () => {
+  assert.equal(CHUNK_SIZE, 64);
+});
+
 test("chunk addressing handles positive and negative world coordinates", () => {
   assert.equal(worldToChunkCoordinate(0), 0);
-  assert.equal(worldToChunkCoordinate(31.99), 0);
-  assert.equal(worldToChunkCoordinate(32), 1);
+  assert.equal(worldToChunkCoordinate(63.99), 0);
+  assert.equal(worldToChunkCoordinate(64), 1);
   assert.equal(worldToChunkCoordinate(-0.01), -1);
-  assert.equal(worldToChunkCoordinate(-32), -1);
-  assert.deepEqual(worldToChunk({ x: -1, z: 65 }), { x: -1, z: 2 });
-  assert.deepEqual(worldToChunkLocal({ x: -1, z: 65 }), {
+  assert.equal(worldToChunkCoordinate(-64), -1);
+  assert.equal(worldToChunkCoordinate(-64.01), -2);
+  assert.deepEqual(worldToChunk({ x: -1, z: 129 }), { x: -1, z: 2 });
+  assert.deepEqual(worldToChunkLocal({ x: -1, z: 129 }), {
     chunk: { x: -1, z: 2 },
-    local: { x: 31, z: 1 }
+    local: { x: 63, z: 1 }
+  });
+  assert.deepEqual(getChunkBounds(-1, 2), {
+    minX: -64, minZ: 128, maxX: 0, maxZ: 192
   });
   assert.equal(chunkKey(-1, 2), "-1,2");
+});
+
+test("chunk addressing can use an explicit alternate size", () => {
+  assert.equal(worldToChunkCoordinate(99.99, 100), 0);
+  assert.equal(worldToChunkCoordinate(100, 100), 1);
 });
 
 test("entities keep independent 3D position, rotation, and collision extents", () => {

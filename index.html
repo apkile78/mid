@@ -22,7 +22,28 @@
         <div id="world-viewport" class="world-viewport" aria-label="3D game world"></div>
         <div class="viewport-vignette" aria-hidden="true"></div>
         <div class="world-label"><span class="status-dot"></span> WORLD SIMULATION ACTIVE</div>
-        <div id="startup-message" class="startup-message" role="status">Preparing world…</div>
+        <button id="chunk-map-toggle" class="chunk-map-toggle" type="button" aria-controls="chunk-map-panel" aria-expanded="false">MAP [M]</button>
+        <aside id="chunk-map-panel" class="chunk-map-panel" aria-label="Chunk map" hidden>
+          <header class="chunk-map-header">
+            <div>
+              <p class="eyebrow">WORLD NAVIGATION</p>
+              <h2>Chunk map</h2>
+            </div>
+            <button id="chunk-map-close" class="map-icon-button" type="button" aria-label="Close chunk map">×</button>
+          </header>
+          <canvas id="chunk-map-canvas" class="chunk-map-canvas" aria-label="Top-down map showing 64 metre chunks. Drag to pan, scroll to zoom, select a chunk to inspect its coordinates." role="img"></canvas>
+          <div class="chunk-map-legend">
+            <span><i class="legend-ground"></i> Prototype ground</span>
+            <span><i class="legend-landmark"></i> Landmark</span>
+            <span><i class="legend-player"></i> Player</span>
+          </div>
+          <div class="chunk-map-details">
+            <p id="current-chunk-label">Current chunk: (0, 0)</p>
+            <p id="selected-chunk-label">Selected chunk: (0, 0)</p>
+          </div>
+          <button id="chunk-map-center" class="map-center-button" type="button">Center on player</button>
+        </aside>
+        <div class="startup-message" id="startup-message" role="status">Preparing world…</div>
       </div>
 
       <aside class="sidebar">
@@ -50,6 +71,7 @@
           <p class="eyebrow">CONTROLS</p>
           <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move</span></p>
           <p><kbd>SHIFT</kbd> <span>Run</span></p>
+          <p><kbd>M</kbd> <span>Toggle chunk map</span></p>
         </section>
       </aside>
     </section>
