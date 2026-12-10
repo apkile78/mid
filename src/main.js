@@ -1,7 +1,7 @@
 import * as THREE from "../vendor/three/build/three.module.js";
 import { createRenderer } from "./engine/renderer.js";
 import { createCamera } from "./engine/camera.js";
-import { createWorld, WORLD_BOUNDS, WORLD_LANDMARK_POSITIONS } from "./world/world.js";
+import { createWorld, WORLD_BOUNDS } from "./world/world.js";
 import { createPlayerView } from "./entities/player-view.js";
 import { createPlayerState, updatePlayer } from "./simulation/player.js";
 import { createSpatialEntity } from "./simulation/spatial/entity.js";
@@ -33,7 +33,8 @@ function registerOfflineSupport() {
 
 function startGame() {
   const renderer = createRenderer(THREE, viewport);
-  const scene = createWorld(THREE);
+  const generatedWorld = createWorld(THREE);
+  const scene = generatedWorld.scene;
   const cameraRig = createCamera(THREE, viewport.clientWidth / viewport.clientHeight);
   const playerState = createPlayerState();
   const spatialWorld = createSpatialWorld();
@@ -42,10 +43,10 @@ function startGame() {
   const input = createKeyboardInput();
 
   spatialWorld.addEntity(playerState.entity);
-  WORLD_LANDMARK_POSITIONS.forEach(([x, z], index) => {
+  generatedWorld.landmarkPositions.forEach((landmark, index) => {
     spatialWorld.addEntity(createSpatialEntity({
       id: `landmark-tree-${index}`,
-      position: { x, y: 1.5, z },
+      position: { x: landmark.x, y: landmark.y + 1.5, z: landmark.z },
       halfExtents: { x: 0.9, y: 1.5, z: 0.9 },
       isStatic: true,
       tags: ["obstacle", "vegetation"]
@@ -61,11 +62,13 @@ function startGame() {
     currentChunkLabel: document.querySelector("#current-chunk-label"),
     selectedChunkLabel: document.querySelector("#selected-chunk-label"),
     getPlayerPosition: () => playerState.entity.position,
-    landmarkPositions: WORLD_LANDMARK_POSITIONS.map(([x, z]) => ({ x, z })),
+    landmarkPositions: generatedWorld.landmarkPositions,
     worldBounds: WORLD_BOUNDS
   });
 
   scene.add(playerView);
+  document.querySelector("#field-note").textContent =
+    `Procedurally generated terrain · ${generatedWorld.startLocation.latitude.toFixed(1)}° latitude, ${generatedWorld.startLocation.longitude.toFixed(1)}° longitude.`;
   showStartupMessage("");
 
   let previousTime = performance.now();
@@ -90,9 +93,17 @@ function startGame() {
 
     const controls = input.read();
     updatePlayer(playerState, controls, deltaSeconds, spatialWorld);
-    advanceWorldClock(clock, deltaSeconds);
 
     const position = playerState.entity.position;
+    const groundSample = generatedWorld.worldGenerator.sampleLocalSurface(
+      generatedWorld.startLocation.latitude,
+      generatedWorld.startLocation.longitude,
+      position.x,
+      -position.z
+    );
+    position.y = groundSample.elevationMeters - generatedWorld.startLocation.elevationMeters;
+
+    advanceWorldClock(clock, deltaSeconds);
     playerView.position.set(position.x, position.y, position.z);
     cameraRig.follow(position.x, position.z, position.y);
     renderer.render(scene, cameraRig.camera);

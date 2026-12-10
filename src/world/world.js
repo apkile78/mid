@@ -1,16 +1,114 @@
-export const WORLD_LANDMARK_POSITIONS = [
-  [-8, -7], [-12, 4], [10, -9], [14, 6], [-18, 13],
-  [20, -15], [5, 17], [-24, -12], [26, 12], [-3, 24]
-];
+import { createSeededRandom, createWorldGenerator, DEFAULT_WORLD_SEED } from "./world-generator.js";
 
 export const WORLD_BOUNDS = Object.freeze({
-  minX: -120,
-  minZ: -120,
-  maxX: 120,
-  maxZ: 120
+  minX: -128,
+  minZ: -128,
+  maxX: 128,
+  maxZ: 128
 });
 
+const WORLD_PATCH_SIZE = 256;
+
+function createTerrainMesh(THREE, patch) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(patch.positions, 3));
+
+  const colors = new Float32Array(patch.vertexCount * 3);
+  for (let index = 0; index < patch.vertexCount; index += 1) {
+    const elevation = patch.elevations[index];
+    const isLand = patch.landMask[index] === 1;
+    let color;
+
+    if (!isLand) {
+      const depth = Math.min(1, Math.max(0, -elevation / 6000));
+      color = [0.035 + depth * 0.025, 0.12 + depth * 0.035, 0.18 + depth * 0.045];
+    } else if (elevation > 3200) {
+      color = [0.57, 0.58, 0.54];
+    } else if (elevation > 1800) {
+      color = [0.39, 0.40, 0.34];
+    } else if (elevation > 700) {
+      color = [0.34, 0.37, 0.25];
+    } else {
+      color = [0.27, 0.39, 0.24];
+    }
+
+    colors[index * 3] = color[0];
+    colors[index * 3 + 1] = color[1];
+    colors[index * 3 + 2] = color[2];
+  }
+
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setIndex(new THREE.BufferAttribute(patch.indices, 1));
+  geometry.computeVertexNormals();
+
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    metalness: 0
+  });
+  const terrain = new THREE.Mesh(geometry, material);
+  terrain.receiveShadow = true;
+  terrain.name = "generated-terrain";
+  return terrain;
+}
+
+function createLandmarks(THREE, scene, generator, startLocation) {
+  const random = createSeededRandom(`${DEFAULT_WORLD_SEED}:local-vegetation`);
+  const positions = [];
+  const minimumSpacing = 7;
+  const attempts = 900;
+
+  for (let attempt = 0; attempt < attempts && positions.length < 34; attempt += 1) {
+    const x = (random() * 2 - 1) * 116;
+    const z = (random() * 2 - 1) * 116;
+    if (Math.hypot(x, z) < 9) continue;
+    if (positions.some(position => Math.hypot(position.x - x, position.z - z) < minimumSpacing)) continue;
+
+    const sample = generator.sampleLocalSurface(startLocation.latitude, startLocation.longitude, x, -z);
+    if (!sample.isLand || sample.elevationMeters - startLocation.elevationMeters < -2) continue;
+    positions.push({
+      x,
+      y: sample.elevationMeters - startLocation.elevationMeters,
+      z
+    });
+  }
+
+  const landmarkMaterial = new THREE.MeshStandardMaterial({ color: 0x344c35, roughness: 1 });
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x514332, roughness: 1 });
+
+  for (const position of positions) {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.25, 6), trunkMaterial);
+    trunk.position.y = 0.62;
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 7), landmarkMaterial);
+    crown.position.y = 2.25;
+    tree.add(trunk, crown);
+    tree.position.set(position.x, position.y, position.z);
+    tree.name = "generated-tree";
+    tree.traverse(object => {
+      if (object.isMesh) object.castShadow = true;
+    });
+    scene.add(tree);
+  }
+
+  return positions;
+}
+
 export function createWorld(THREE) {
+  const worldGenerator = createWorldGenerator({ seed: DEFAULT_WORLD_SEED });
+  const startLocation = worldGenerator.findLandLocation();
+  if (!startLocation) {
+    throw new Error("MID: the generated planet did not contain a suitable starting land location.");
+  }
+
+  const patch = worldGenerator.generateLocalPatch({
+    latitude: startLocation.latitude,
+    longitude: startLocation.longitude,
+    widthMeters: WORLD_PATCH_SIZE,
+    depthMeters: WORLD_PATCH_SIZE,
+    resolution: 96
+  });
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x28372c);
   scene.fog = new THREE.Fog(0x28372c, 45, 150);
@@ -22,39 +120,13 @@ export function createWorld(THREE) {
   sun.position.set(-18, 32, 12);
   scene.add(sun);
 
-  const worldWidth = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
-  const worldDepth = WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ;
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(worldWidth, worldDepth),
-    new THREE.MeshStandardMaterial({ color: 0x536347, roughness: 1 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(
-    (WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2,
-    -0.04,
-    (WORLD_BOUNDS.minZ + WORLD_BOUNDS.maxZ) / 2
-  );
-  scene.add(ground);
+  scene.add(createTerrainMesh(THREE, patch));
+  const landmarkPositions = createLandmarks(THREE, scene, worldGenerator, startLocation);
 
-  const grid = new THREE.GridHelper(worldWidth, 120, 0x607252, 0x607252);
-  grid.position.set(0, 0.005, 0);
-  grid.material.transparent = true;
-  grid.material.opacity = 0.19;
-  scene.add(grid);
-
-  const landmarkMaterial = new THREE.MeshStandardMaterial({ color: 0x344c35, roughness: 1 });
-  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x514332, roughness: 1 });
-
-  for (const [x, z] of WORLD_LANDMARK_POSITIONS) {
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.25, 6), trunkMaterial);
-    trunk.position.y = 0.62;
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 7), landmarkMaterial);
-    crown.position.y = 2.25;
-    tree.add(trunk, crown);
-    tree.position.set(x, 0, z);
-    scene.add(tree);
-  }
-
-  return scene;
+  return {
+    scene,
+    worldGenerator,
+    startLocation,
+    landmarkPositions
+  };
 }

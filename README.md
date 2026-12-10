@@ -1,11 +1,11 @@
 # MID
 
-MID is a long-term survival simulation project. The current repository contains the first browser-playable 3D foundation.
+MID is a long-term survival simulation project. The current repository contains a browser-playable 3D prototype with a procedural planetary surface foundation.
 
 ## Technology
 
 - JavaScript ES modules
-- Three.js r187, vendored locally under \`vendor/three/\`
+- Three.js r187, vendored locally under `vendor/three/`
 - No runtime CDN dependencies
 - Static hosting through GitHub Pages
 
@@ -13,40 +13,45 @@ MID is a long-term survival simulation project. The current repository contains 
 
 Open the published GitHub Pages site in a modern browser with WebGL support. The first visit needs an internet connection so the browser can download the game and install its service worker cache. After the cache has been populated, the application shell and vendored Three.js files can load offline, subject to the browser retaining the site's storage.
 
-Opening \`index.html\` directly through \`file://\` is not a supported run mode because browsers restrict ES module loading and service workers in that context.
+Opening `index.html` directly through `file://` is not a supported run mode because browsers restrict ES module loading and service workers in that context.
 
 ## Development architecture
 
-- \`src/engine/\`: rendering and camera setup
-- \`src/world/\`: world coordinates, 64-metre chunk addressing, planetary geography, and world presentation
-- \`src/entities/\`: visual representations of entities
-- \`src/simulation/\`: game state and simulation rules, independent of Three.js
-- \`src/simulation/spatial/\`: entity transforms, spatial-world registry, and collision queries
-- \`src/input/\`: player input
-- \`src/ui/\`: interface and map presentation
-- \`vendor/three/\`: pinned upstream Three.js browser distribution
+- `src/engine/`: rendering and camera setup
+- `src/world/`: planetary geography, deterministic world generation, chunk addressing, and world presentation
+- `src/entities/`: visual representations of entities
+- `src/simulation/`: game state and simulation rules, independent of Three.js
+- `src/simulation/spatial/`: entity transforms, spatial-world registry, and collision queries
+- `src/input/`: player input
+- `src/ui/`: interface and map presentation
+- `vendor/three/`: pinned upstream Three.js browser distribution
 
 ### Spatial foundation
 
-World coordinates are independent of the camera and renderer. X/Z represent the ground plane; Y represents elevation. The current world chunk standard is 64 × 64 metres. Chunk helpers correctly map negative coordinates and can still accept an explicit alternate chunk size for tests or future tools.
+World coordinates are independent of the camera and renderer. X/Z represent the local ground plane; Y represents elevation. The current world chunk standard is 64 × 64 metres. Chunk helpers correctly map negative coordinates and can still accept an explicit alternate chunk size for tests or future tools.
 
 Simulation entities have stable IDs, 3D positions, rotations, collision extents, and tags. The initial collision implementation uses axis-separated 3D AABBs for deterministic movement against static obstacles. It is a deliberately small foundation, not a complete physics engine: rotated collision shapes, slopes, dynamic-body response, and continuous collision detection are not implemented yet.
 
-The camera accepts its own target, offset, and explicit position. The current prototype still follows the player, but camera placement is no longer embedded in player simulation.
+### Procedural planetary world generation
+
+`src/world/planet.js` provides the spherical planetary surface sampler. `src/world/world-generator.js` builds on it with:
+
+- A deterministic world seed and reproducible generation state.
+- Earth-scale spherical dimensions (6,371 km mean radius).
+- Procedural continental/oceanic crust, broad elevation and tectonic boundary features.
+- Continuous, seeded local terrain relief.
+- Geographic 64-metre chunk addressing. Longitude cell counts adapt by latitude so chunks remain approximately square on the planet rather than treating every longitude degree as the same ground distance.
+- On-demand chunk mesh data, including local vertex positions, elevations, land masks and plate identifiers.
+- Local tangent-plane terrain patches for the current top-down playable presentation.
+- A deterministic land search for the prototype starting location.
+
+The game only generates the small local terrain patch it currently displays. It does not allocate a planet-wide grid or pre-generate every chunk. The same seed and exported generation state reproduce the same terrain without external datasets, downloads, or runtime network access.
+
+This is a practical procedural approximation, not a scientific Earth model. It does not reproduce Earth's actual continents or cities, and it does not yet implement full spherical player movement, automatic chunk streaming, climate, rivers, roads, settlements, building generation, or persistent chunk saves. The current player moves on a local top-down terrain patch, with terrain height sampled beneath the player.
 
 ### Chunk map
 
-Press **M** or use the map button to open the top-down chunk map. Each square represents one 64 × 64 metre chunk; the map does not display individual one-metre simulation cells. Drag to pan, use the mouse wheel to zoom, select a chunk to inspect its coordinates and world-space bounds, or recenter on the player.
-
-The dashed outline marks the current prototype ground plane, the small dots mark the existing tree landmarks, and the pale marker shows the player. The map is an inspection/navigation view over the current prototype area; it does not imply that chunk generation, streaming, exploration fog, or per-chunk persistence has been implemented.
-
-### Planetary geography foundation
-
-\`src/world/planet.js\` contains renderer-independent spherical coordinate helpers and an initial procedural planetary surface generator. It creates a set of tectonic-style plates on a sphere, assigns continental or oceanic crust, and derives broad elevation and boundary uplift from plate relationships plus continuous spherical noise fields.
-
-The generator samples latitude/longitude on demand rather than allocating a planet-wide one-metre grid. Its exported generation state contains the generated plate and noise parameters, allowing the same geography to be restored without exposing a player-facing seed.
-
-This is a first approximation, not a geological simulation. It does not yet model moving plates over game time, realistic plate reconstruction, erosion, drainage networks, climate, biomes, or a rendered spherical planet. The current playable scene and chunk map remain a local flat prototype until those systems are integrated.
+Press **M** or use the map button to open the top-down chunk map. Each square represents one 64 × 64 metre local chunk. The map currently inspects the prototype terrain patch; it is not yet a global planetary navigation map.
 
 Three.js displays the world; it should not own authoritative simulation state.
 
