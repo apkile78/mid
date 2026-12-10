@@ -12,6 +12,7 @@ export function createPlayerState(startLocation = { latitude: 0, longitude: 0 })
     geo: { latitude: startLocation.latitude, longitude: startLocation.longitude },
     health: 100,
     stamina: 100,
+    inventory: [],
     walkSpeed: 4.2,
     runMultiplier: 1.65,
     staminaDrain: 19,

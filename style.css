@@ -211,3 +211,7 @@ kbd { min-width: 21px; padding: 4px 5px; text-align: center; color: #d9e3d6; bac
   .build-label { font-size: 8px; }
   .sidebar { grid-template-columns: 1fr; }
 }
+
+.interaction-prompt { position: absolute; z-index: 3; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 14px; color: #edf2e8; background: #111a14e8; border: 1px solid #7b956f; border-radius: 4px; box-shadow: 0 4px 18px #0008; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.interaction-prompt[hidden] { display: none; }
+.interaction-status { margin: 10px 0 0; color: #8fa38e; font-size: 11px; line-height: 1.5; }

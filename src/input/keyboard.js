@@ -1,7 +1,7 @@
 const MOVEMENT_KEYS = new Set([
   "w", "a", "s", "d",
   "arrowup", "arrowleft", "arrowdown", "arrowright",
-  "shift"
+  "shift", "e"
 ]);
 
 export function createKeyboardInput() {
@@ -34,7 +34,8 @@ export function createKeyboardInput() {
            Number(pressed.has("a") || pressed.has("arrowleft")),
         z: Number(pressed.has("s") || pressed.has("arrowdown")) -
            Number(pressed.has("w") || pressed.has("arrowup")),
-        run: pressed.has("shift")
+        run: pressed.has("shift"),
+        interact: pressed.has("e")
       };
     },
     dispose() {

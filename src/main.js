@@ -11,10 +11,21 @@ import { updateHud } from "./ui/hud.js";
 
 const viewport = document.querySelector("#world-viewport");
 const startupMessage = document.querySelector("#startup-message");
+const interactionPrompt = document.querySelector("#interaction-prompt");
+const interactionStatus = document.querySelector("#interaction-status");
+const inventorySummary = document.querySelector("#inventory-summary");
 
 function showStartupMessage(message, isError = false) {
   startupMessage.textContent = message;
   startupMessage.classList.toggle("error", isError);
+}
+
+function updateInventory(inventory) {
+  if (!inventory.length) {
+    inventorySummary.textContent = "Empty";
+    return;
+  }
+  inventorySummary.textContent = inventory.map(item => `${item.label} ×${item.count}`).join(" · ");
 }
 
 function registerOfflineSupport() {
@@ -62,10 +73,12 @@ async function startGame() {
   let hudAccumulator = 0;
   let worldAccumulator = 0;
   let mapAccumulator = 0;
+  let interactionAccumulator = 0;
   let animationFrame = 0;
   let lastCenterKey = generatedWorld.centerChunkKey;
   let streamingTask = null;
-  let disposed = false;
+  let interactionTask = null;
+  let interactWasPressed = false;
 
   function resize() {
     const width = Math.max(1, viewport.clientWidth), height = Math.max(1, viewport.clientHeight);
@@ -79,8 +92,37 @@ async function startGame() {
   function frame(now) {
     const deltaSeconds = Math.min((now - previousTime) / 1000, 0.05);
     previousTime = now;
-    updatePlanetaryPlayer(playerState, input.read(), deltaSeconds, generatedWorld.worldGenerator.radiusMeters);
+    const controls = input.read();
+    updatePlanetaryPlayer(playerState, controls, deltaSeconds, generatedWorld.worldGenerator.radiusMeters);
     advanceWorldClock(clock, deltaSeconds);
+
+    if (controls.interact && !interactWasPressed && !interactionTask) {
+      const target = generatedWorld.getNearbyInteractables()[0];
+      if (target) {
+        interactionTask = generatedWorld.searchContainer(target.chunkKey, target.id)
+          .then(result => {
+            if (result.alreadySearched) {
+              interactionStatus.textContent = `${target.label} is empty.`;
+              return;
+            }
+            for (const item of result.items) {
+              const existing = playerState.inventory.find(entry => entry.id === item.id);
+              if (existing) existing.count += item.count;
+              else playerState.inventory.push({ ...item });
+            }
+            updateInventory(playerState.inventory);
+            interactionStatus.textContent = result.items.length
+              ? `Searched ${target.label}: ${result.items.map(item => `${item.label} ×${item.count}`).join(", ")}.`
+              : `Searched ${target.label}: nothing useful inside.`;
+          })
+          .catch(error => {
+            console.error("MID: furniture search failed.", error);
+            interactionStatus.textContent = "Could not search that container.";
+          })
+          .finally(() => { interactionTask = null; });
+      }
+    }
+    interactWasPressed = controls.interact;
 
     worldAccumulator += deltaSeconds;
     if (worldAccumulator >= 0.08) {
@@ -104,6 +146,14 @@ async function startGame() {
     cameraRig.follow(0, 0, 0);
     renderer.render(scene, cameraRig.camera);
 
+    interactionAccumulator += deltaSeconds;
+    if (interactionAccumulator >= 0.15) {
+      const nearby = generatedWorld.getNearbyInteractables()[0];
+      interactionPrompt.hidden = !nearby;
+      interactionPrompt.textContent = nearby ? `[E] Search ${nearby.label}` : "";
+      interactionAccumulator = 0;
+    }
+
     mapAccumulator += deltaSeconds;
     if (mapAccumulator >= 0.2) {
       chunkMap.update();
@@ -114,8 +164,7 @@ async function startGame() {
       updateHud(playerState, formatWorldClock(clock));
       hudAccumulator = 0;
       const geo = playerState.geo;
-      const fieldNote = document.querySelector("#field-note");
-      fieldNote.textContent =
+      document.querySelector("#field-note").textContent =
         `Planetary position · ${geo.latitude.toFixed(2)}°, ${geo.longitude.toFixed(2)}° · ${generatedWorld.loadedChunkCount} nearby chunks loaded.`;
     }
     animationFrame = requestAnimationFrame(frame);
@@ -123,7 +172,6 @@ async function startGame() {
 
   animationFrame = requestAnimationFrame(frame);
   window.addEventListener("pagehide", () => {
-    disposed = true;
     cancelAnimationFrame(animationFrame);
     resizeObserver.disconnect();
     chunkMap.dispose();
