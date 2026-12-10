@@ -1,132 +1,211 @@
 import { createSeededRandom, createWorldGenerator, DEFAULT_WORLD_SEED } from "./world-generator.js";
+import { createIndexedDbChunkStore } from "./chunk-store.js";
+import { createChunkStreamer } from "./chunk-streamer.js";
+import { generateSettlementChunk } from "./settlements.js";
+import { moveOnPlanet, projectToTangentPlane } from "./planet-navigation.js";
 
-export const WORLD_BOUNDS = Object.freeze({
-  minX: -128,
-  minZ: -128,
-  maxX: 128,
-  maxZ: 128
-});
+const STREAM_RADIUS = 2;
+const TERRAIN_RESOLUTION = 8;
 
-const WORLD_PATCH_SIZE = 256;
-
-function createTerrainMesh(THREE, patch) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(patch.positions, 3));
-
-  const colors = new Float32Array(patch.vertexCount * 3);
-  for (let index = 0; index < patch.vertexCount; index += 1) {
-    const elevation = patch.elevations[index];
-    const isLand = patch.landMask[index] === 1;
-    let color;
-
-    if (!isLand) {
-      const depth = Math.min(1, Math.max(0, -elevation / 6000));
-      color = [0.035 + depth * 0.025, 0.12 + depth * 0.035, 0.18 + depth * 0.045];
-    } else if (elevation > 3200) {
-      color = [0.57, 0.58, 0.54];
-    } else if (elevation > 1800) {
-      color = [0.39, 0.40, 0.34];
-    } else if (elevation > 700) {
-      color = [0.34, 0.37, 0.25];
-    } else {
-      color = [0.27, 0.39, 0.24];
-    }
-
-    colors[index * 3] = color[0];
-    colors[index * 3 + 1] = color[1];
-    colors[index * 3 + 2] = color[2];
+function terrainColor(elevation, isLand) {
+  if (!isLand) {
+    const depth = Math.min(1, Math.max(0, -elevation / 6000));
+    return [0.035 + depth * 0.025, 0.12 + depth * 0.035, 0.18 + depth * 0.045];
   }
+  if (elevation > 3200) return [0.57, 0.58, 0.54];
+  if (elevation > 1800) return [0.39, 0.40, 0.34];
+  if (elevation > 700) return [0.34, 0.37, 0.25];
+  return [0.27, 0.39, 0.24];
+}
 
+function createChunkGroup(THREE, generator, chunk, materials) {
+  const group = new THREE.Group();
+  group.name = `planet-chunk-${chunk.key}`;
+  group.userData.chunkKey = chunk.key;
+  const data = chunk.data;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+  const colors = new Float32Array(data.vertexCount * 3);
+  for (let index = 0; index < data.vertexCount; index += 1) {
+    const color = terrainColor(data.elevations[index], data.landMask[index] === 1);
+    colors.set(color, index * 3);
+  }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geometry.setIndex(new THREE.BufferAttribute(patch.indices, 1));
+  geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
   geometry.computeVertexNormals();
-
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 1,
-    metalness: 0
-  });
-  const terrain = new THREE.Mesh(geometry, material);
+  const terrain = new THREE.Mesh(geometry, materials.terrain);
   terrain.receiveShadow = true;
   terrain.name = "generated-terrain";
-  return terrain;
-}
+  group.add(terrain);
 
-function createLandmarks(THREE, scene, generator, startLocation) {
-  const random = createSeededRandom(`${DEFAULT_WORLD_SEED}:local-vegetation`);
-  const positions = [];
-  const minimumSpacing = 7;
-  const attempts = 900;
+  const bounds = data.bounds;
+  const chunkCenter = { latitude: bounds.centerLatitude, longitude: bounds.centerLongitude };
+  const settlementData = generateSettlementChunk(generator, chunk.address, generator.seed);
+  const objectStates = chunk.state.objects ?? {};
 
-  for (let attempt = 0; attempt < attempts && positions.length < 34; attempt += 1) {
-    const x = (random() * 2 - 1) * 116;
-    const z = (random() * 2 - 1) * 116;
-    if (Math.hypot(x, z) < 9) continue;
-    if (positions.some(position => Math.hypot(position.x - x, position.z - z) < minimumSpacing)) continue;
-
-    const sample = generator.sampleLocalSurface(startLocation.latitude, startLocation.longitude, x, -z);
-    if (!sample.isLand || sample.elevationMeters - startLocation.elevationMeters < -2) continue;
-    positions.push({
-      x,
-      y: sample.elevationMeters - startLocation.elevationMeters,
-      z
-    });
+  for (const road of settlementData.roads) {
+    if (objectStates[road.id]?.destroyed) continue;
+    const roadMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(road.length, 0.08, road.width),
+      materials.road
+    );
+    roadMesh.position.set(road.x, 0.045, road.z);
+    roadMesh.rotation.y = road.rotation;
+    roadMesh.receiveShadow = true;
+    roadMesh.name = road.id;
+    group.add(roadMesh);
   }
 
-  const landmarkMaterial = new THREE.MeshStandardMaterial({ color: 0x344c35, roughness: 1 });
-  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x514332, roughness: 1 });
+  for (const building of settlementData.buildings) {
+    if (objectStates[building.id]?.destroyed) continue;
+    const buildingMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(building.width, building.height, building.depth),
+      building.kind === "civic" ? materials.civicBuilding : materials.building
+    );
+    buildingMesh.position.set(building.x, building.height / 2, building.z);
+    buildingMesh.castShadow = true;
+    buildingMesh.receiveShadow = true;
+    buildingMesh.name = building.id;
+    group.add(buildingMesh);
+  }
 
-  for (const position of positions) {
+  const random = createSeededRandom(`${generator.seed}:vegetation:${chunk.key}`);
+  const treeMaterial = materials.tree;
+  const trunkMaterial = materials.trunk;
+  for (let index = 0; index < 10; index += 1) {
+    const x = (random() - 0.5) * generator.chunkSize;
+    const z = (random() - 0.5) * generator.chunkSize;
+    const location = moveOnPlanet(chunkCenter, x, -z, generator.radiusMeters);
+    const surface = generator.sampleSurface(location.latitude, location.longitude);
+    if (!surface.isLand || surface.elevationMeters > 3600 || random() < 0.22) continue;
+    const treeId = `tree-${chunk.key}-${index}`;
+    if (objectStates[treeId]?.destroyed) continue;
     const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.25, 6), trunkMaterial);
-    trunk.position.y = 0.62;
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 7), landmarkMaterial);
-    crown.position.y = 2.25;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.1, 6), trunkMaterial);
+    trunk.position.y = 0.55;
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.2, 7), treeMaterial);
+    crown.position.y = 2.05;
     tree.add(trunk, crown);
-    tree.position.set(position.x, position.y, position.z);
-    tree.name = "generated-tree";
-    tree.traverse(object => {
-      if (object.isMesh) object.castShadow = true;
-    });
-    scene.add(tree);
+    tree.position.set(x, surface.elevationMeters - data.centerElevationMeters, z);
+    tree.name = treeId;
+    tree.traverse(object => { if (object.isMesh) object.castShadow = true; });
+    group.add(tree);
   }
 
-  return positions;
+  group.userData.settlement = settlementData.settlement;
+  group.userData.generatedObjectIds = [
+    ...settlementData.roads.map(item => item.id),
+    ...settlementData.buildings.map(item => item.id)
+  ];
+  return { group, center: chunkCenter, centerElevationMeters: data.centerElevationMeters, settlement: settlementData.settlement };
 }
 
-export function createWorld(THREE) {
-  const worldGenerator = createWorldGenerator({ seed: DEFAULT_WORLD_SEED });
+export function createWorld(THREE, { seed = DEFAULT_WORLD_SEED, store = createIndexedDbChunkStore(), viewRadius = STREAM_RADIUS } = {}) {
+  const worldGenerator = createWorldGenerator({ seed });
   const startLocation = worldGenerator.findLandLocation();
-  if (!startLocation) {
-    throw new Error("MID: the generated planet did not contain a suitable starting land location.");
-  }
-
-  const patch = worldGenerator.generateLocalPatch({
-    latitude: startLocation.latitude,
-    longitude: startLocation.longitude,
-    widthMeters: WORLD_PATCH_SIZE,
-    depthMeters: WORLD_PATCH_SIZE,
-    resolution: 96
-  });
+  if (!startLocation) throw new Error("MID: the generated planet did not contain a suitable starting land location.");
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x28372c);
-  scene.fog = new THREE.Fog(0x28372c, 45, 150);
-
-  const hemisphere = new THREE.HemisphereLight(0xc7d7c3, 0x35402f, 2.0);
-  scene.add(hemisphere);
-
+  scene.fog = new THREE.Fog(0x28372c, 100, 420);
+  scene.add(new THREE.HemisphereLight(0xc7d7c3, 0x35402f, 2.0));
   const sun = new THREE.DirectionalLight(0xffedcf, 2.1);
   sun.position.set(-18, 32, 12);
+  sun.castShadow = true;
   scene.add(sun);
 
-  scene.add(createTerrainMesh(THREE, patch));
-  const landmarkPositions = createLandmarks(THREE, scene, worldGenerator, startLocation);
+  const materials = {
+    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
+    road: new THREE.MeshStandardMaterial({ color: 0x55534b, roughness: 1 }),
+    building: new THREE.MeshStandardMaterial({ color: 0x8a806d, roughness: 1 }),
+    civicBuilding: new THREE.MeshStandardMaterial({ color: 0x9a8b70, roughness: 1 }),
+    tree: new THREE.MeshStandardMaterial({ color: 0x344c35, roughness: 1 }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x514332, roughness: 1 })
+  };
+  const renderedChunks = new Map();
+  let currentOrigin = { latitude: startLocation.latitude, longitude: startLocation.longitude };
+  let currentElevation = startLocation.elevationMeters;
+
+  const streamer = createChunkStreamer({
+    generator: worldGenerator,
+    store,
+    viewRadius,
+    onLoad(chunk) {
+      const rendered = createChunkGroup(THREE, worldGenerator, chunk, materials);
+      renderedChunks.set(chunk.key, rendered);
+      scene.add(rendered.group);
+    },
+    onUnload(chunk) {
+      const rendered = renderedChunks.get(chunk.key);
+      if (rendered) {
+        scene.remove(rendered.group);
+        rendered.group.traverse(object => {
+          if (object.geometry) object.geometry.dispose();
+        });
+        renderedChunks.delete(chunk.key);
+      }
+    }
+  });
+
+  function rebase(position = currentOrigin) {
+    currentOrigin = { latitude: position.latitude, longitude: position.longitude };
+    currentElevation = worldGenerator.sampleSurface(position.latitude, position.longitude).elevationMeters;
+    for (const rendered of renderedChunks.values()) {
+      const offset = projectToTangentPlane(currentOrigin, rendered.center, worldGenerator.radiusMeters);
+      rendered.group.position.set(offset.x, rendered.centerElevationMeters - currentElevation, offset.z);
+    }
+  }
+
+  async function updateStreaming(position) {
+    const result = await streamer.update(position);
+    rebase(position);
+    return result;
+  }
+
+  async function setObjectState(chunkKey, objectId, value) {
+    await streamer.setObjectState(chunkKey, objectId, value);
+    const chunk = streamer.getChunk(chunkKey);
+    const rendered = renderedChunks.get(chunkKey);
+    if (chunk && rendered) {
+      scene.remove(rendered.group);
+      rendered.group.traverse(object => { if (object.geometry) object.geometry.dispose(); });
+      renderedChunks.delete(chunkKey);
+      const replacement = createChunkGroup(THREE, worldGenerator, chunk, materials);
+      renderedChunks.set(chunkKey, replacement);
+      scene.add(replacement.group);
+      rebase(currentOrigin);
+    }
+  }
+
+  function getChunkSummaries() {
+    return streamer.getChunks().map(chunk => ({
+      key: chunk.key,
+      address: chunk.address,
+      settlement: renderedChunks.get(chunk.key)?.settlement ?? null
+    }));
+  }
+
+  function dispose() {
+    streamer.dispose();
+    for (const rendered of renderedChunks.values()) {
+      scene.remove(rendered.group);
+      rendered.group.traverse(object => { if (object.geometry) object.geometry.dispose(); });
+    }
+    renderedChunks.clear();
+    Object.values(materials).forEach(material => material.dispose());
+  }
 
   return {
     scene,
     worldGenerator,
     startLocation,
-    landmarkPositions
+    updateStreaming,
+    rebase,
+    setObjectState,
+    getChunkSummaries,
+    get loadedChunkCount() { return streamer.loadedCount; },
+    get centerChunkKey() { return streamer.centerKey; },
+    flush: () => streamer.flush(),
+    dispose
   };
 }
