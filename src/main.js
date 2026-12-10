@@ -67,6 +67,8 @@ function startGame() {
 
   scene.add(playerView);
   showStartupMessage("");
+  document.querySelector("#field-note").textContent =
+    "The world is a flat 256 × 256 metre region. Walk off any edge to wrap to the opposite side.";
 
   let previousTime = performance.now();
   let hudAccumulator = 0;
@@ -89,7 +91,7 @@ function startGame() {
     previousTime = now;
 
     const controls = input.read();
-    updatePlayer(playerState, controls, deltaSeconds, spatialWorld);
+    updatePlayer(playerState, controls, deltaSeconds, spatialWorld, WORLD_BOUNDS);
     advanceWorldClock(clock, deltaSeconds);
 
     const position = playerState.entity.position;
