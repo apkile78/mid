@@ -1,11 +1,9 @@
 import * as THREE from "../vendor/three/build/three.module.js";
 import { createRenderer } from "./engine/renderer.js";
 import { createCamera } from "./engine/camera.js";
-import { createWorld, WORLD_BOUNDS, WORLD_LANDMARK_POSITIONS } from "./world/world.js";
+import { createWorld } from "./world/world.js";
 import { createPlayerView } from "./entities/player-view.js";
-import { createPlayerState, updatePlayer } from "./simulation/player.js";
-import { createSpatialEntity } from "./simulation/spatial/entity.js";
-import { createSpatialWorld } from "./simulation/spatial/spatial-world.js";
+import { createPlayerState, updatePlanetaryPlayer } from "./simulation/player.js";
 import { createWorldClock, advanceWorldClock, formatWorldClock } from "./simulation/world-clock.js";
 import { createKeyboardInput } from "./input/keyboard.js";
 import { createChunkMap } from "./ui/chunk-map.js";
@@ -22,35 +20,26 @@ function showStartupMessage(message, isError = false) {
 function registerOfflineSupport() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;
-
   navigator.serviceWorker.register("./sw.js")
-    .then(() => showStartupMessage("Offline support enabled; cache fills during installation."))
-    .catch((error) => {
+    .then(() => showStartupMessage("Offline support enabled; world chunks are generated locally."))
+    .catch(error => {
       console.warn("MID: service worker registration failed.", error);
       showStartupMessage("Offline caching unavailable in this browser.");
     });
 }
 
-function startGame() {
+async function startGame() {
   const renderer = createRenderer(THREE, viewport);
-  const scene = createWorld(THREE);
+  const generatedWorld = createWorld(THREE);
+  const scene = generatedWorld.scene;
   const cameraRig = createCamera(THREE, viewport.clientWidth / viewport.clientHeight);
-  const playerState = createPlayerState();
-  const spatialWorld = createSpatialWorld();
+  const playerState = createPlayerState(generatedWorld.startLocation);
   const playerView = createPlayerView(THREE);
   const clock = createWorldClock();
   const input = createKeyboardInput();
 
-  spatialWorld.addEntity(playerState.entity);
-  WORLD_LANDMARK_POSITIONS.forEach(([x, z], index) => {
-    spatialWorld.addEntity(createSpatialEntity({
-      id: `landmark-tree-${index}`,
-      position: { x, y: 1.5, z },
-      halfExtents: { x: 0.9, y: 1.5, z: 0.9 },
-      isStatic: true,
-      tags: ["obstacle", "vegetation"]
-    }));
-  });
+  await generatedWorld.updateStreaming(playerState.geo);
+  scene.add(playerView);
 
   const chunkMap = createChunkMap({
     canvas: document.querySelector("#chunk-map-canvas"),
@@ -61,27 +50,28 @@ function startGame() {
     currentChunkLabel: document.querySelector("#current-chunk-label"),
     selectedChunkLabel: document.querySelector("#selected-chunk-label"),
     getPlayerPosition: () => playerState.entity.position,
-    landmarkPositions: WORLD_LANDMARK_POSITIONS.map(([x, z]) => ({ x, z })),
-    worldBounds: WORLD_BOUNDS
+    landmarkPositions: [],
+    worldBounds: { minX: -160, minZ: -160, maxX: 160, maxZ: 160 }
   });
 
-  scene.add(playerView);
-  showStartupMessage("");
   document.querySelector("#field-note").textContent =
-    "The world is a flat 256 × 256 metre region. Walk off any edge to wrap to the opposite side.";
+    `Generated planet · ${playerState.geo.latitude.toFixed(2)}°, ${playerState.geo.longitude.toFixed(2)}° · ${generatedWorld.loadedChunkCount} chunks loaded.`;
+  showStartupMessage("");
 
   let previousTime = performance.now();
   let hudAccumulator = 0;
+  let worldAccumulator = 0;
   let mapAccumulator = 0;
   let animationFrame = 0;
+  let lastCenterKey = generatedWorld.centerChunkKey;
+  let streamingTask = null;
+  let disposed = false;
 
   function resize() {
-    const width = Math.max(1, viewport.clientWidth);
-    const height = Math.max(1, viewport.clientHeight);
+    const width = Math.max(1, viewport.clientWidth), height = Math.max(1, viewport.clientHeight);
     renderer.setSize(width, height);
     cameraRig.resize(width / height);
   }
-
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(viewport);
   resize();
@@ -89,46 +79,62 @@ function startGame() {
   function frame(now) {
     const deltaSeconds = Math.min((now - previousTime) / 1000, 0.05);
     previousTime = now;
-
-    const controls = input.read();
-    updatePlayer(playerState, controls, deltaSeconds, spatialWorld, WORLD_BOUNDS);
+    updatePlanetaryPlayer(playerState, input.read(), deltaSeconds, generatedWorld.worldGenerator.radiusMeters);
     advanceWorldClock(clock, deltaSeconds);
 
-    const position = playerState.entity.position;
-    playerView.position.set(position.x, position.y, position.z);
-    cameraRig.follow(position.x, position.z, position.y);
+    worldAccumulator += deltaSeconds;
+    if (worldAccumulator >= 0.08) {
+      worldAccumulator = 0;
+      const address = generatedWorld.worldGenerator.getChunkAddress(playerState.geo.latitude, playerState.geo.longitude);
+      const key = `${address.row}:${address.column}`;
+      if (key !== lastCenterKey && !streamingTask) {
+        lastCenterKey = key;
+        streamingTask = generatedWorld.updateStreaming(playerState.geo)
+          .catch(error => {
+            console.error("MID: planetary chunk streaming failed.", error);
+            showStartupMessage("World streaming failed. Your current location is preserved.", true);
+          })
+          .finally(() => { streamingTask = null; });
+      } else {
+        generatedWorld.rebase(playerState.geo);
+      }
+    }
+
+    playerView.position.set(0, 0, 0);
+    cameraRig.follow(0, 0, 0);
     renderer.render(scene, cameraRig.camera);
 
     mapAccumulator += deltaSeconds;
-    if (mapAccumulator >= 0.1) {
+    if (mapAccumulator >= 0.2) {
       chunkMap.update();
       mapAccumulator = 0;
     }
-
     hudAccumulator += deltaSeconds;
     if (hudAccumulator >= 0.1) {
       updateHud(playerState, formatWorldClock(clock));
       hudAccumulator = 0;
+      const geo = playerState.geo;
+      const fieldNote = document.querySelector("#field-note");
+      fieldNote.textContent =
+        `Planetary position · ${geo.latitude.toFixed(2)}°, ${geo.longitude.toFixed(2)}° · ${generatedWorld.loadedChunkCount} nearby chunks loaded.`;
     }
-
     animationFrame = requestAnimationFrame(frame);
   }
 
   animationFrame = requestAnimationFrame(frame);
-
   window.addEventListener("pagehide", () => {
+    disposed = true;
     cancelAnimationFrame(animationFrame);
     resizeObserver.disconnect();
     chunkMap.dispose();
     input.dispose();
+    generatedWorld.flush().catch(error => console.warn("MID: save flush failed.", error));
+    generatedWorld.dispose().catch(error => console.warn("MID: world shutdown save failed.", error));
     renderer.dispose();
   }, { once: true });
 }
 
-try {
-  startGame();
-  registerOfflineSupport();
-} catch (error) {
+startGame().then(registerOfflineSupport).catch(error => {
   console.error("MID failed to initialize.", error);
   showStartupMessage("3D initialization failed. Try a browser with WebGL support.", true);
-}
+});
