@@ -228,6 +228,10 @@ export function createChunkMap({
     drag = null;
   }
 
+  function onPointerCancel() {
+    drag = null;
+  }
+
   function onWheel(event) {
     if (!isOpen) return;
     event.preventDefault();
@@ -256,7 +260,7 @@ export function createChunkMap({
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
-  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerCancel);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("keydown", onKeyDown);
   const resizeObserver = new ResizeObserver(resizeCanvas);
@@ -275,7 +279,7 @@ export function createChunkMap({
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
     }
