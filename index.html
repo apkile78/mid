@@ -14,13 +14,14 @@
     <header class="topbar">
       <a class="brand" href="./" aria-label="MID home">MID</a>
       <span class="brand-subtitle">SURVIVAL SIMULATION</span>
-      <span class="build-label">DEVELOPMENT BUILD 0.2</span>
+      <span class="build-label">DEVELOPMENT BUILD 0.3</span>
     </header>
     <section class="game-layout" aria-label="Game">
       <div class="viewport-shell">
         <div id="world-viewport" class="world-viewport" aria-label="3D game world"></div>
         <div class="viewport-vignette" aria-hidden="true"></div>
         <div class="world-label"><span class="status-dot"></span> WORLD SIMULATION ACTIVE</div>
+        <div id="interaction-prompt" class="interaction-prompt" hidden></div>
         <button id="chunk-map-toggle" class="chunk-map-toggle" type="button" aria-controls="chunk-map-panel" aria-expanded="false">MAP [M]</button>
         <aside id="chunk-map-panel" class="chunk-map-panel" aria-label="Chunk map" hidden>
           <header class="chunk-map-header"><div><p class="eyebrow">WORLD NAVIGATION</p><h2>Local chunk map</h2></div><button id="chunk-map-close" class="map-icon-button" type="button" aria-label="Close chunk map">×</button></header>
@@ -34,8 +35,9 @@
       <aside class="sidebar">
         <section class="panel-section"><p class="eyebrow">SURVIVOR</p><h1>Character</h1><div class="stat-row"><span>Health</span><strong id="health-value">100</strong></div><div class="stat-track"><span id="health-bar" class="stat-fill health-fill"></span></div><div class="stat-row"><span>Stamina</span><strong id="stamina-value">100</strong></div><div class="stat-track"><span id="stamina-bar" class="stat-fill stamina-fill"></span></div></section>
         <section class="panel-section"><p class="eyebrow">WORLD CLOCK</p><div class="clock" id="world-time">08:00</div><p class="muted" id="world-day">DAY 1</p></section>
-        <section class="panel-section"><p class="eyebrow">FIELD NOTES</p><p class="field-note" id="field-note">Generating a procedural planet…</p></section>
-        <section class="panel-section controls-section"><p class="eyebrow">CONTROLS</p><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move across the planet</span></p><p><kbd>SHIFT</kbd> <span>Run</span></p><p><kbd>M</kbd> <span>Toggle local chunk map</span></p></section>
+        <section class="panel-section"><p class="eyebrow">FIELD NOTES</p><p class="field-note" id="field-note">Generating a procedural planet…</p><p class="interaction-status" id="interaction-status" aria-live="polite">Look for furniture to search.</p></section>
+        <section class="panel-section"><p class="eyebrow">INVENTORY</p><p class="field-note" id="inventory-summary">Empty</p></section>
+        <section class="panel-section controls-section"><p class="eyebrow">CONTROLS</p><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move across the planet</span></p><p><kbd>SHIFT</kbd> <span>Run</span></p><p><kbd>E</kbd> <span>Search nearby furniture</span></p><p><kbd>M</kbd> <span>Toggle local chunk map</span></p></section>
       </aside>
     </section>
     <footer class="footer"><span>MID / PLANETARY WORLD</span><span>THREE.JS <span id="three-version">r187</span></span></footer>

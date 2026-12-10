@@ -1,10 +1,11 @@
-const CACHE_NAME = "mid-shell-r6-planet-streaming";
+const CACHE_NAME = "mid-shell-r7-interiors-scavenging";
 const APP_FILES = [
   "./", "./index.html", "./style.css", "./manifest.webmanifest",
   "./src/main.js", "./src/engine/renderer.js", "./src/engine/camera.js",
   "./src/world/world.js", "./src/world/coordinates.js", "./src/world/chunks.js",
   "./src/world/planet.js", "./src/world/world-generator.js", "./src/world/planet-navigation.js",
   "./src/world/chunk-store.js", "./src/world/chunk-streamer.js", "./src/world/settlements.js",
+  "./src/world/interiors.js",
   "./src/entities/player-view.js", "./src/simulation/player.js",
   "./src/simulation/spatial/entity.js", "./src/simulation/spatial/collision.js",
   "./src/simulation/spatial/spatial-world.js", "./src/simulation/world-clock.js",
