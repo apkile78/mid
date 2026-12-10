@@ -1,4 +1,5 @@
 import { createSpatialEntity } from "./spatial/entity.js";
+import { wrapPosition } from "../world/wrapping.js";
 
 export function createPlayerState() {
   return {
@@ -17,7 +18,7 @@ export function createPlayerState() {
   };
 }
 
-export function updatePlayer(state, controls, deltaSeconds, spatialWorld) {
+export function updatePlayer(state, controls, deltaSeconds, spatialWorld, worldBounds = null) {
   let moveX = controls.x;
   let moveZ = controls.z;
   const length = Math.hypot(moveX, moveZ);
@@ -37,6 +38,12 @@ export function updatePlayer(state, controls, deltaSeconds, spatialWorld) {
       y: 0,
       z: moveZ * speed * deltaSeconds
     });
+  }
+
+  // The simulation keeps canonical coordinates inside the world rectangle.
+  // Rendering and the map therefore follow the player immediately after a wrap.
+  if (worldBounds) {
+    Object.assign(state.entity.position, wrapPosition(state.entity.position, worldBounds));
   }
 
   if (running) {

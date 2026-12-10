@@ -3,11 +3,13 @@ export const WORLD_LANDMARK_POSITIONS = [
   [20, -15], [5, 17], [-24, -12], [26, 12], [-3, 24]
 ];
 
+// The prototype is a 256 m × 256 m flat world: exactly four 64 m chunks per side.
+// Coordinates use a half-open interval so the east/north edge wraps to the west/south.
 export const WORLD_BOUNDS = Object.freeze({
-  minX: -120,
-  minZ: -120,
-  maxX: 120,
-  maxZ: 120
+  minX: -128,
+  minZ: -128,
+  maxX: 128,
+  maxZ: 128
 });
 
 export function createWorld(THREE) {
@@ -36,7 +38,7 @@ export function createWorld(THREE) {
   );
   scene.add(ground);
 
-  const grid = new THREE.GridHelper(worldWidth, 120, 0x607252, 0x607252);
+  const grid = new THREE.GridHelper(worldWidth, 128, 0x607252, 0x607252);
   grid.position.set(0, 0.005, 0);
   grid.material.transparent = true;
   grid.material.opacity = 0.19;
